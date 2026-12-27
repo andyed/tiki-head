@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiki</title>
+<meta name="description" content="A carved tiki that watches you and talks. Type a line and he says it.">
+<meta property="og:type" content="website"><meta property="og:title" content="Tiki"><meta property="og:description" content="A carved tiki that watches you and talks. Type a line and he says it.">
+<meta property="og:image" content="https://andyed.github.io/tiki-head/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A carved wooden tiki head with engraved gold eyes">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { color-scheme: dark; --ink: #fff4e2; --panel: #1c0e08; --edge: #6d4630; --gold: #f0bd55; }
+  * { box-sizing: border-box } html, body { margin: 0; height: 100%; overflow: hidden; background: #6fb3d4; font: 500 16px/1.3 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink) }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block }
+  form { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(980px, calc(100% - 24px)); display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; padding: 10px; background: var(--panel); border-radius: 14px; box-shadow: 0 8px 30px #0006 }
+  input, select, button { font: inherit; color: var(--ink); background: #2b160d; border: 1px solid var(--edge); border-radius: 8px; height: 44px; padding: 0 12px; min-width: 0 }
+  button { cursor: pointer } #go { background: var(--gold); border-color: var(--gold); color: #1c0e08; font-weight: 700; width: 92px } #share { width: 124px; padding: 0 } button:disabled { cursor: wait }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+  .row { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; flex-wrap: wrap } label { display: flex; gap: 8px; align-items: center } .row select { height: 36px } #note { color: #ffd9c9; margin-left: auto } #note:empty { display: none }
+  @media (max-width: 899px) { form { grid-template-columns: 52px 1fr auto } #text { grid-column: 1 / -1 } #share { width: 100% } #go { width: 110px }  .row { flex-wrap: nowrap; gap: 10px } .row label { flex: 1; min-width: 0 } .row select { flex: 1; width: 0 } #note:not(:empty) { position: absolute; right: 0; bottom: calc(100% + 8px); background: var(--panel); padding: 8px 12px; border-radius: 8px } }
+  @media (min-width: 900px) { form { grid-template-columns: auto 1fr auto auto auto } .row { grid-column: auto; order: -1; flex-wrap: nowrap } .row select { height: 44px; width: 116px } #note:not(:empty) { position: absolute; right: 12px; bottom: calc(100% + 8px); background: var(--panel); padding: 8px 12px; border-radius: 8px } }
+</style>
+<canvas id="view" aria-label="A carved wooden tiki head with gold eyes"></canvas>
+<form id="say">
+  <input id="text" aria-label="What he says" maxlength="800" autocomplete="off"><button type="button" id="next" aria-label="Another line" title="Another line">↻</button><button type="button" id="share">Copy link</button><button id="go">Speak</button>
+  <div class="row"><label>Mood <select id="mood"></select></label><label>Voice <select id="voice"></select></label><span id="note" role="status"></span></div>
+</form>
+<script type="module" src="/src/main.js"></script>
+</html>

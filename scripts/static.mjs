@@ -1,0 +1,19 @@
+// Checks the published form: dist (or URL=...) with no voice server, so the browser's own voices speak (silently here).
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join, normalize } from 'node:path';
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM || new URL('../../flint3d/package.json', import.meta.url))('playwright');
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary' }, root = new URL('../dist', import.meta.url).pathname; let srv, url = process.env.URL;
+if (!url) { srv = createServer(async (q, r) => { const p = new URL(q.url, 'http://x').pathname; try { if (!p.startsWith('/tiki-head/')) throw 0; const f = join(root, normalize(p.slice(10)).replace(/\/$/, '/index.html')); const b = await readFile(f); r.setHeader('content-type', T[extname(f)] ?? 'application/octet-stream'); r.end(b); } catch { r.statusCode = 404; r.end(); } }); await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); url = `http://127.0.0.1:${srv.address().port}/tiki-head/`; }
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--mute-audio'] }), cx = await b.newContext({ viewport: { width: 1280, height: 860 } }), p = await cx.newPage(), bad = [];
+p.on('pageerror', (e) => bad.push(e.message)); p.on('response', (r) => { if (r.status() >= 400 && !/api\/voices|favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
+await p.addInitScript(() => { const s = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { u.volume = 0; s(u); }; });
+const LINE = 'Tea & moss? 100% yes + "aloha".'; await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+await p.goto(url + '?' + new URLSearchParams({ say: LINE, mood: 'fierce', voice: 'Fred', view: '25,85,6' })); await p.waitForSelector('body[data-ready]', { timeout: 60000 }); await p.waitForTimeout(2000);
+const opened = await p.evaluate(() => ({ say: text.value, mood: mood.value, voice: voice.value, cam: tiki.camera.position.toArray().map((v) => +v.toFixed(2)) }));
+await p.fill('#text', 'Changed & shared'); await p.selectOption('#mood', 'sleepy'); await p.mouse.move(600, 300); await p.mouse.down(); await p.mouse.move(700, 310, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(900);
+await p.click('#share'); const copied = await p.evaluate(() => navigator.clipboard.readText()), label = await p.textContent('#share');
+const p2 = await p.context().newPage(); await p2.setViewportSize({ width: 390, height: 844 }); await p2.goto(copied); await p2.waitForSelector('body[data-ready]'); await p2.waitForTimeout(600);
+const again = await p2.evaluate(() => ({ say: text.value, mood: mood.value, overflow: document.documentElement.scrollWidth > innerWidth })); await p2.screenshot({ path: 'shots/static-phone.png' }); await p2.close();
+console.log(JSON.stringify({ opened, copied, label, again })); const voices = await p.$$eval('#voice option', (o) => o.map((x) => x.textContent)); await p.click('#go'); let spoke = true; await p.waitForFunction(() => tiki.voice.speaking, null, { timeout: 8000 }).catch(() => { spoke = false; });
+let lo = 9, hi = -9; const t0 = Date.now(); while (spoke && Date.now() - t0 < 15000) { const [on, j] = await p.evaluate(() => [tiki.voice.speaking, tiki.mouth.jaw]); if (!on) break; lo = Math.min(lo, j); hi = Math.max(hi, j); await p.waitForTimeout(40); }
+await p.screenshot({ path: 'shots/static.png' });
+console.log(JSON.stringify({ url, local: await p.evaluate(() => tiki.voice.local), voices: voices.length, first: voices.slice(0, 4), spoke, seconds: (Date.now() - t0) / 1000, jaw: [lo.toFixed(2), hi.toFixed(2)], finished: await p.evaluate(() => !tiki.voice.speaking), note: await p.textContent('#note'), bad })); await b.close(); srv?.close();
